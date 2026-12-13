@@ -13,6 +13,7 @@ import { Press } from './components/ui';
 import { ChartIcon, ListIcon, SlidersIcon } from './components/TabIcons';
 import { FadeSlide } from './components/Transition';
 import ListScreen from './screens/ListScreen';
+import SearchScreen from './screens/SearchScreen';
 import StatsScreen from './screens/StatsScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import EntryScreen from './screens/EntryScreen';
@@ -171,6 +172,16 @@ function Root() {
             }}
           />
         );
+      case 'search':
+        return (
+          <SearchScreen
+            onBack={() => setRoute(null)}
+            onEdit={(tx) => {
+              setRoute(null);
+              openEntry(tx);
+            }}
+          />
+        );
       default:
         return null;
     }
@@ -183,7 +194,11 @@ function Root() {
       <View style={{ flex: 1 }}>
         <FadeSlide trigger={tab}>
           {tab === 'list' && (
-            <ListScreen onAdd={() => openEntry(null)} onEdit={(tx) => openEntry(tx)} />
+            <ListScreen
+              onAdd={() => openEntry(null)}
+              onEdit={(tx) => openEntry(tx)}
+              onSearch={() => setRoute('search')}
+            />
           )}
           {tab === 'stats' && <StatsScreen />}
           {tab === 'settings' && <SettingsScreen onNavigate={setRoute} />}

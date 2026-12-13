@@ -3,13 +3,17 @@ import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../store/db';
 import { Route } from '../nav';
-import { useTheme } from '../theme-context';
-import { Card, Divider, EmojiCircle, GhostButton, ListRow, Press, Sheet } from '../components/ui';
+import { useTheme, useThemeMode } from '../theme-context';
+import { Card, Divider, EmojiCircle, GhostButton, ListRow, Press, Segmented, Sheet } from '../components/ui';
 import { fmtYuan } from '../lib/format';
 import { accountBalances, summaryOf } from '../lib/accounts';
+import appJson from '../../app.json';
+
+const APP_VERSION = (appJson as any)?.expo?.version ?? '1.2.0';
 
 export default function SettingsScreen({ onNavigate }: { onNavigate: (r: Route) => void }) {
   const t = useTheme();
+  const { mode: themeMode, setMode: setThemeMode } = useThemeMode();
   const insets = useSafeAreaInsets();
   const { db, updateSettings } = useStore();
   const [lockSheet, setLockSheet] = useState(false);
@@ -243,11 +247,27 @@ export default function SettingsScreen({ onNavigate }: { onNavigate: (r: Route) 
           </View>
         </Card>
 
+        {/* 外观 */}
+        <Text style={{ color: t.textMuted, fontSize: 12, marginTop: 22, marginBottom: 8, marginLeft: 4 }}>
+          外观
+        </Text>
+        <Card pad={12}>
+          <Segmented
+            value={themeMode}
+            onChange={setThemeMode}
+            options={[
+              { value: 'system', label: '跟随系统' },
+              { value: 'light', label: '浅色' },
+              { value: 'dark', label: '深色' },
+            ]}
+          />
+        </Card>
+
         <Text style={{ color: t.textMuted, fontSize: 11, textAlign: 'center', marginTop: 26, lineHeight: 18 }}>
           记一笔 · 本地优先{'\n'}数据只保存在本机，不会上传到任何服务器
         </Text>
         <Text style={{ color: t.textMuted, fontSize: 11, textAlign: 'center', marginTop: 4 }}>
-          v1.0.0
+          v{APP_VERSION}
         </Text>
       </ScrollView>
 

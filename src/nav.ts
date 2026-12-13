@@ -8,4 +8,5 @@ export type Route =
   | 'import'
   | 'transfer'
   | 'debts'
-  | 'calendar';
+  | 'calendar'
+  | 'search';

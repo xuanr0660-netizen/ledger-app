@@ -88,8 +88,10 @@ export default function StatsScreen() {
   const bookName = db.books.find((b) => b.id === bookId)?.name ?? '账本';
   const typeLabel = type === 'expense' ? '支出' : '收入';
   const safeName = (s: string) => s.replace(/[\\/:*?"<>|]/g, '_');
+  const rangeKey = mode === 'year' ? year : month;
+  const rangeText = mode === 'year' ? `${year} 年` : monthLabel(month);
   const fileName = (ext: string) =>
-    `记一笔-${safeName(bookName)}-${month}-${typeLabel}.${ext}`;
+    `记一笔-${safeName(bookName)}-${rangeKey}-${typeLabel}.${ext}`;
 
   const catName = useMemo(() => {
     const m = new Map(db.categories.map((c) => [c.id, c.name]));
@@ -436,7 +438,7 @@ export default function StatsScreen() {
 
       <Sheet visible={exportOpen} onClose={() => setExportOpen(false)} title="导出报表">
         <Text style={{ color: t.textMuted, fontSize: 12, marginBottom: 12 }}>
-          {monthLabel(month)} · {typeLabel} · 共 {txs.length} 笔
+          {rangeText} · {typeLabel} · 共 {txs.length} 笔
         </Text>
         <Press
           onPress={exportImage}
@@ -454,7 +456,7 @@ export default function StatsScreen() {
         <Press onPress={exportCsv} style={{ paddingVertical: 14 }}>
           <Text style={{ color: t.text, fontSize: 16 }}>导出 CSV</Text>
           <Text style={{ color: t.textMuted, fontSize: 12, marginTop: 3 }}>
-            当月全部 {txs.length} 笔明细，可用 Excel / 表格软件打开
+            {mode === 'year' ? '全年' : '当月'}全部 {txs.length} 笔明细，可用 Excel / 表格软件打开
           </Text>
         </Press>
       </Sheet>

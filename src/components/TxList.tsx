@@ -54,7 +54,7 @@ export function TxList({
             >
               <Text
                 numberOfLines={1}
-                style={{ color: t.textSub, fontSize: 12, fontWeight: '500', flexShrink: 1 }}
+                style={{ color: t.textSub, fontSize: 12, fontWeight: '500', flex: 1, flexShrink: 1 }}
               >
                 {dayLabel(g.date)}
               </Text>
@@ -65,7 +65,8 @@ export function TxList({
                   fontSize: 11,
                   fontVariant: ['tabular-nums'],
                   marginLeft: 8,
-                  flexShrink: 0,
+                  flexShrink: 1,
+                  textAlign: 'right',
                 }}
               >
                 {sumText}
