@@ -583,7 +583,16 @@ export function RecurringScreen({ onBack }: { onBack: () => void }) {
       }
     >
       {db.recurrings.length === 0 ? (
-        <EmptyState emoji="🔁" title="还没有周期账单" hint={'房租、会员订阅等每月固定支出，\n设好后到日子自动记一笔'} />
+        <>
+          <EmptyState
+            emoji="🔁"
+            title="还没有周期账单"
+            hint={'房租、会员订阅等每月固定支出，\n设好后到日子自动记一笔'}
+          />
+          <View style={{ paddingHorizontal: 24, marginTop: 4 }}>
+            <PrimaryButton label="＋ 新建周期账单" onPress={() => open('new')} />
+          </View>
+        </>
       ) : (
         <Card pad={0}>
           <View style={{ paddingHorizontal: 16 }}>

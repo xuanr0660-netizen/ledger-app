@@ -16,28 +16,9 @@ export default function SettingsScreen({ onNavigate }: { onNavigate: (r: Route) 
   const { mode: themeMode, setMode: setThemeMode } = useThemeMode();
   const insets = useSafeAreaInsets();
   const { db, updateSettings } = useStore();
-  const [lockSheet, setLockSheet] = useState(false);
-  const [pinA, setPinA] = useState('');
-  const [pinB, setPinB] = useState('');
 
   const sum = summaryOf(db);
   const rows = accountBalances(db).filter((r) => !r.account.archived);
-  const lockOn = Boolean(db.settings.lockEnabled && db.settings.lockPin);
-
-  const saveLock = () => {
-    if (!/^\d{4}$/.test(pinA)) {
-      Alert.alert('密码不对', '请输入 4 位数字');
-      return;
-    }
-    if (pinA !== pinB) {
-      Alert.alert('两次输入不一致', '重新输一遍');
-      return;
-    }
-    updateSettings({ lockPin: pinA, lockEnabled: true });
-    setPinA('');
-    setPinB('');
-    setLockSheet(false);
-  };
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
@@ -184,14 +165,6 @@ export default function SettingsScreen({ onNavigate }: { onNavigate: (r: Route) 
             />
             <Divider style={{ marginLeft: 46 }} />
             <ListRow
-              icon={<EmojiCircle emoji="🔒" size={34} />}
-              title="应用锁"
-              subtitle={lockOn ? '已开启 · 下次打开 App 需要密码' : '设置 4 位密码，防止别人翻账单'}
-              onPress={() => setLockSheet(true)}
-              showChevron
-            />
-            <Divider style={{ marginLeft: 46 }} />
-            <ListRow
               icon={<EmojiCircle emoji="📅" size={34} />}
               title="记账日历"
               subtitle="按月看每天花了多少，点日期看明细"
@@ -271,74 +244,6 @@ export default function SettingsScreen({ onNavigate }: { onNavigate: (r: Route) 
         </Text>
       </ScrollView>
 
-      <Sheet visible={lockSheet} onClose={() => setLockSheet(false)} title="应用锁">
-        <Text style={{ color: t.textMuted, fontSize: 12, marginBottom: 12 }}>
-          {lockOn ? '输入新密码可修改；关闭后下次直接进入' : '设置后，冷启动打开 App 需要输入这个密码'}
-        </Text>
-        <TextInput
-          value={pinA}
-          onChangeText={(v) => setPinA(v.replace(/\D/g, '').slice(0, 4))}
-          placeholder="4 位数字"
-          placeholderTextColor={t.textMuted}
-          keyboardType="number-pad"
-          secureTextEntry
-          maxLength={4}
-          style={{
-            backgroundColor: t.card,
-            borderRadius: 12,
-            padding: 14,
-            color: t.text,
-            fontSize: 18,
-            letterSpacing: 8,
-            textAlign: 'center',
-          }}
-        />
-        <TextInput
-          value={pinB}
-          onChangeText={(v) => setPinB(v.replace(/\D/g, '').slice(0, 4))}
-          placeholder="再输一次"
-          placeholderTextColor={t.textMuted}
-          keyboardType="number-pad"
-          secureTextEntry
-          maxLength={4}
-          style={{
-            marginTop: 10,
-            backgroundColor: t.card,
-            borderRadius: 12,
-            padding: 14,
-            color: t.text,
-            fontSize: 18,
-            letterSpacing: 8,
-            textAlign: 'center',
-          }}
-        />
-        <Press
-          onPress={saveLock}
-          style={{
-            marginTop: 14,
-            backgroundColor: t.primary,
-            borderRadius: 12,
-            paddingVertical: 14,
-            alignItems: 'center',
-          }}
-        >
-          <Text style={{ color: t.onPrimary, fontSize: 16, fontWeight: '600' }}>
-            {lockOn ? '修改密码' : '开启应用锁'}
-          </Text>
-        </Press>
-        {lockOn ? (
-          <View style={{ marginTop: 12, alignItems: 'center' }}>
-            <GhostButton
-              label="关闭应用锁"
-              color={t.danger}
-              onPress={() => {
-                updateSettings({ lockEnabled: false });
-                setLockSheet(false);
-              }}
-            />
-          </View>
-        ) : null}
-      </Sheet>
     </View>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import './lib/web-alert';
 import { installWebStyleFixes } from './lib/web-style';
 import { ActivityIndicator, Modal, Platform, Text, useColorScheme, View } from 'react-native';
@@ -18,7 +18,6 @@ import SettingsScreen from './screens/SettingsScreen';
 import EntryScreen from './screens/EntryScreen';
 import TransferScreen from './screens/TransferScreen';
 import DebtsScreen from './screens/DebtsScreen';
-import LockScreen from './screens/LockScreen';
 import CalendarScreen from './screens/CalendarScreen';
 import { ImportScreen } from './screens/ImportScreen';
 import {
@@ -124,22 +123,11 @@ function Root() {
   const [tab, setTab] = useState<Tab>('list');
   const [entry, setEntry] = useState<{ editing: Tx | null } | null>(null);
   const [route, setRoute] = useState<Route | null>(null);
-  const [locked, setLocked] = useState(false);
-  const bootChecked = useRef(false);
-
-  // 只在冷启动时检查一次应用锁；运行中打开开关不强制锁屏
-  useEffect(() => {
-    if (!ready || bootChecked.current) return;
-    bootChecked.current = true;
-    const { lockEnabled, lockPin } = db.settings;
-    if (lockEnabled && lockPin && /^\d{4}$/.test(lockPin)) setLocked(true);
-  }, [ready, db.settings]);
 
   const openEntry = useCallback((editing: Tx | null) => setEntry({ editing }), []);
   const closeEntry = useCallback(() => setEntry(null), []);
 
   if (!ready) return <Splash />;
-  if (locked) return <LockScreen onUnlock={() => setLocked(false)} />;
 
   const manageScreen = () => {
     switch (route) {

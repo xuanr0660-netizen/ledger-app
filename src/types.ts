@@ -109,9 +109,6 @@ export interface Recurring {
 
 export interface Settings {
   activeBookId: string;
-  /** 应用锁：4 位数字 PIN。仅存在本机，不做加密 */
-  lockPin?: string;
-  lockEnabled?: boolean;
   /** 记账保存后不关闭页面，方便连着记几笔 */
   continuous?: boolean;
 }

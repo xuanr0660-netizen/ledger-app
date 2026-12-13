@@ -31,6 +31,21 @@ export function fmtShort(cents: number): string {
   return String(Math.round(cents / 100));
 }
 
+/**
+ * 分 → 日历格子用的短金额。
+ * 一万以下保留一位小数（35.50 → 35.5），整数不带小数点；一万以上走万 / 亿。
+ */
+export function fmtCell(cents: number): string {
+  const abs = Math.abs(cents);
+  if (abs >= 10000000000) return `${(cents / 10000000000).toFixed(1)}亿`;
+  if (abs >= 100000000) return `${Math.round(cents / 1000000)}万`;
+  if (abs >= 1000000) return `${(cents / 1000000).toFixed(1)}万`;
+  const yuan = cents / 100;
+  if (Number.isInteger(yuan)) return String(yuan);
+  const one = yuan.toFixed(1);
+  return one.endsWith('.0') ? String(Math.round(yuan)) : one;
+}
+
 /** 输入框文本 → 分。非法输入返回 0 */
 export function parseAmountToCents(input: string): number {
   const clean = input.replace(/[^\d.]/g, '');

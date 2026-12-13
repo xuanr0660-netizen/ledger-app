@@ -8,7 +8,7 @@ import { TxList } from '../components/TxList';
 import { BackArrow, PageHeader, Press } from '../components/ui';
 import { currentMonth, monthGrid, monthLabel, shiftMonth, toDateStr } from '../lib/date';
 import { groupByDate, txsOfMonth } from '../lib/stats';
-import { fmtShort, fmtYuan } from '../lib/format';
+import { fmtCell, fmtYuan } from '../lib/format';
 
 const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
 
@@ -172,24 +172,24 @@ export default function CalendarScreen({
                           numberOfLines={1}
                           allowFontScaling={false}
                           style={{
-                            fontSize: fmtShort(d.expense).length > 5 ? 7.5 : 9,
+                            fontSize: fmtCell(d.expense).length > 5 ? 7.5 : 9,
                             color: t.expense,
                             marginTop: 1,
                           }}
                         >
-                          {fmtShort(d.expense)}
+                          {fmtCell(d.expense)}
                         </Text>
                       ) : d?.income ? (
                         <Text
                           numberOfLines={1}
                           allowFontScaling={false}
                           style={{
-                            fontSize: `+${fmtShort(d.income)}`.length > 5 ? 7.5 : 9,
+                            fontSize: `+${fmtCell(d.income)}`.length > 5 ? 7.5 : 9,
                             color: t.income,
                             marginTop: 1,
                           }}
                         >
-                          +{fmtShort(d.income)}
+                          +{fmtCell(d.income)}
                         </Text>
                       ) : null}
                     </View>

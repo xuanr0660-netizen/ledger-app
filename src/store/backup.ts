@@ -67,10 +67,6 @@ export function parseImport(text: string): ImportResult {
 
   const rawSettings = isObj(raw.settings) ? raw.settings : {};
   const settings: DB['settings'] = { activeBookId };
-  if (typeof rawSettings.lockPin === 'string' && /^\d{4}$/.test(rawSettings.lockPin)) {
-    settings.lockPin = rawSettings.lockPin;
-  }
-  if (typeof rawSettings.lockEnabled === 'boolean') settings.lockEnabled = rawSettings.lockEnabled;
   if (typeof rawSettings.continuous === 'boolean') settings.continuous = rawSettings.continuous;
 
   const db: DB = {
