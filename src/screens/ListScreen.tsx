@@ -13,6 +13,7 @@ import { radius } from '../theme';
 import { Card, Divider, EmptyState, Press, Sheet } from '../components/ui';
 import { ProgressBar } from '../components/charts';
 import { TxList } from '../components/TxList';
+import { ChevronIcon } from '../components/TabIcons';
 import DateWheelSheet from '../components/DateWheelSheet';
 
 /** 三列金额字数多了就缩字号，避免撑出列宽。 */
@@ -219,37 +220,43 @@ export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdi
             </Text>
             <Text style={{ color: t.textMuted, fontSize: 10 }}>▾</Text>
           </Press>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 8 }}>
-            {prevMonth ? (
-              <Press
-                onPress={() => switchMonth(prevMonth)}
-                style={{
-                  paddingHorizontal: 9,
-                  paddingVertical: 3,
-                  borderRadius: 999,
-                  borderWidth: 1,
-                  borderColor: t.border,
-                  backgroundColor: t.card,
-                }}
-              >
-                <Text style={{ color: t.textSub, fontSize: 11 }}>↑ 上个月</Text>
-              </Press>
-            ) : null}
-            {nextMonth ? (
-              <Press
-                onPress={() => switchMonth(nextMonth)}
-                style={{
-                  paddingHorizontal: 9,
-                  paddingVertical: 3,
-                  borderRadius: 999,
-                  borderWidth: 1,
-                  borderColor: t.border,
-                  backgroundColor: t.card,
-                }}
-              >
-                <Text style={{ color: t.textSub, fontSize: 11 }}>下个月 ↓</Text>
-              </Press>
-            ) : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: 'auto' }}>
+            <Press
+              onPress={() => prevMonth && switchMonth(prevMonth)}
+              disabled={!prevMonth}
+              hitSlop={8}
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: 16,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderWidth: 1,
+                borderColor: t.border,
+                backgroundColor: t.cardAlt,
+                opacity: prevMonth ? 1 : 0.4,
+              }}
+            >
+              <ChevronIcon dir="left" color={t.text} size={17} />
+            </Press>
+            <Press
+              onPress={() => nextMonth && switchMonth(nextMonth)}
+              disabled={!nextMonth}
+              hitSlop={8}
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: 16,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderWidth: 1,
+                borderColor: t.border,
+                backgroundColor: t.cardAlt,
+                opacity: nextMonth ? 1 : 0.4,
+              }}
+            >
+              <ChevronIcon dir="right" color={t.text} size={17} />
+            </Press>
           </View>
         </View>
       </View>

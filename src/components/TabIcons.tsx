@@ -1,7 +1,22 @@
 import React from 'react';
-import Svg, { Circle, Line, Rect } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
 type IconProps = { color: string; size?: number };
+
+/** 换月箭头 */
+export function ChevronIcon({ color, size = 16, dir = 'left' }: IconProps & { dir?: 'left' | 'right' }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d={dir === 'left' ? 'M14.6 5.4 L8 12 L14.6 18.6' : 'M9.4 5.4 L16 12 L9.4 18.6'}
+        stroke={color}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
 
 /** 明细：账本 / 列表 */
 export function ListIcon({ color, size = 23 }: IconProps) {
