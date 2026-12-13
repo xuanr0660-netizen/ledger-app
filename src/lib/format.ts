@@ -22,9 +22,19 @@ export function fmtCompact(cents: number): string {
   return fmtYuan(cents, { decimals: 2 });
 }
 
-/** 分 → 坐标轴用的极短标签：超过 1 万显示 1.2万，否则整数元 */
+/**
+ * 分 → 坐标轴 / 柱状图用的极短标签。
+ * 刻意把最坏输出控制在 6 个字符以内（万亿档），否则 12 根柱子每根只有 ~28px，必被截成省略号。
+ * 1e12 元 = 1 万亿 = 1e14 分。
+ */
 export function fmtShort(cents: number): string {
   const abs = Math.abs(cents);
+  if (abs >= 100000000000000000) return `${Math.round(cents / 1000000000000000)}亿亿`;
+  if (abs >= 10000000000000000) return `${(cents / 1000000000000000).toFixed(0)}亿亿`;
+  if (abs >= 1000000000000000) return `${(cents / 1000000000000000).toFixed(1)}亿亿`;
+  if (abs >= 100000000000000) return `${(cents / 100000000000000).toFixed(0)}万亿`;
+  if (abs >= 10000000000000) return `${(cents / 10000000000000).toFixed(1)}万亿`;
+  if (abs >= 1000000000000) return `${Math.round(cents / 10000000000)}亿`;
   if (abs >= 10000000000) return `${(cents / 10000000000).toFixed(1)}亿`;
   if (abs >= 100000000) return `${Math.round(cents / 1000000)}万`;
   if (abs >= 1000000) return `${(cents / 1000000).toFixed(1)}万`;

@@ -128,16 +128,15 @@ export function BarChart({
             {d.value > 0 ? (
               (() => {
                 const text = formatValue ? formatValue(d.value) : String(d.value);
-                // 12 根柱子时每列只有 ~28px，字长了会变省略号：按字符数缩字号保证完整
+                // 12 根柱子时每列只有 ~28px：按字符数缩字号，且不锁宽度（锁了会整块 ellipsis）
                 const fs =
-                  text.length > 7 ? 6.5 : text.length > 5 ? 7.5 : text.length > 3 ? 8.5 : valueFontSize;
+                  text.length > 6 ? 6 : text.length > 4 ? 7 : text.length > 3 ? 8 : valueFontSize;
                 return (
                   <Text
                     style={{
                       color: d.highlight ? t.primary : t.textSub,
                       fontSize: fs,
                       marginBottom: 4,
-                      width: '100%',
                       textAlign: 'center',
                       fontVariant: ['tabular-nums'],
                     }}
