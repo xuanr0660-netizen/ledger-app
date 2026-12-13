@@ -6,7 +6,6 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from './theme-context';
 import { StoreProvider, useStore } from './store/db';
-import { FilterProvider } from './store/filter';
 import { Route } from './nav';
 import { Tx } from './types';
 import { Press } from './components/ui';
@@ -277,11 +276,9 @@ export default function App() {
     <SafeAreaProvider>
       <ThemeProvider>
         <StoreProvider>
-          <FilterProvider>
             <WebFrame>
               <Root />
             </WebFrame>
-          </FilterProvider>
         </StoreProvider>
       </ThemeProvider>
     </SafeAreaProvider>
