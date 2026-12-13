@@ -310,7 +310,7 @@ export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdi
             position: 'absolute',
             left: 0,
             right: 0,
-            bottom: insets.bottom + 62,
+            bottom: 18,
             alignItems: 'center',
           }}
         >
