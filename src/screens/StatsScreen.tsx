@@ -22,6 +22,15 @@ import { ReportSvg } from '../components/report-svg';
 import DateWheelSheet from '../components/DateWheelSheet';
 import { radius } from '../theme';
 
+/** 统计小结数字的字号（金额大时自动缩小，避免撑破布局） */
+function statSize(text: string): number {
+  const n = text.length;
+  if (n <= 7) return 15;
+  if (n <= 10) return 13;
+  if (n <= 13) return 11;
+  return 10;
+}
+
 export default function StatsScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -297,21 +306,47 @@ export default function StatsScreen() {
                   <View style={{ flexDirection: 'row', gap: 24, marginTop: 18 }}>
                     <View style={{ alignItems: 'center' }}>
                       <Text style={{ color: t.textMuted, fontSize: 11 }}>笔数</Text>
-                      <Text style={{ color: t.text, fontSize: 15, fontWeight: '600', marginTop: 2 }}>
+                      <Text
+                        style={{
+                          color: t.text,
+                          fontSize: statSize(String(txs.filter((x) => x.type === type).length)),
+                          fontWeight: '600',
+                          marginTop: 2,
+                        }}
+                        numberOfLines={1}
+                      >
                         {txs.filter((x) => x.type === type).length}
                       </Text>
                     </View>
                     <View style={{ width: 1, backgroundColor: t.border }} />
                     <View style={{ alignItems: 'center' }}>
                       <Text style={{ color: t.textMuted, fontSize: 11 }}>日均</Text>
-                      <Text style={{ color: t.text, fontSize: 15, fontWeight: '600', marginTop: 2 }}>
+                      <Text
+                        style={{
+                          color: t.text,
+                          fontSize: statSize(fmtYuan(Math.round(avg))),
+                          fontWeight: '600',
+                          marginTop: 2,
+                        }}
+                        numberOfLines={1}
+                      >
                         {fmtYuan(Math.round(avg))}
                       </Text>
                     </View>
                     <View style={{ width: 1, backgroundColor: t.border }} />
                     <View style={{ alignItems: 'center' }}>
                       <Text style={{ color: t.textMuted, fontSize: 11 }}>最大单笔</Text>
-                      <Text style={{ color: t.text, fontSize: 15, fontWeight: '600', marginTop: 2 }}>
+                      <Text
+                        style={{
+                          color: t.text,
+                          fontSize: statSize(
+                            fmtYuan(Math.max(0, ...txs.filter((x) => x.type === type).map((x) => x.amount))),
+                          ),
+                          fontWeight: '600',
+                          marginTop: 2,
+                        }}
+                        numberOfLines={1}
+                      >
                         {fmtYuan(Math.max(0, ...txs.filter((x) => x.type === type).map((x) => x.amount)))}
                       </Text>
                     </View>
