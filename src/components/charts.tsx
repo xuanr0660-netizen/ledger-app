@@ -126,17 +126,28 @@ export function BarChart({
         return (
           <View key={d.label} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }}>
             {d.value > 0 ? (
-              <Text
-                style={{
-                  color: d.highlight ? t.primary : t.textSub,
-                  fontSize: valueFontSize,
-                  marginBottom: 4,
-                  fontVariant: ['tabular-nums'],
-                }}
-                numberOfLines={1}
-              >
-                {formatValue ? formatValue(d.value) : String(d.value)}
-              </Text>
+              (() => {
+                const text = formatValue ? formatValue(d.value) : String(d.value);
+                // 12 根柱子时每列只有 ~28px，字长了会变省略号：按字符数缩字号保证完整
+                const fs =
+                  text.length > 7 ? 6.5 : text.length > 5 ? 7.5 : text.length > 3 ? 8.5 : valueFontSize;
+                return (
+                  <Text
+                    style={{
+                      color: d.highlight ? t.primary : t.textSub,
+                      fontSize: fs,
+                      marginBottom: 4,
+                      width: '100%',
+                      textAlign: 'center',
+                      fontVariant: ['tabular-nums'],
+                    }}
+                    numberOfLines={1}
+                    allowFontScaling={false}
+                  >
+                    {text}
+                  </Text>
+                );
+              })()
             ) : null}
             <View
               style={{
