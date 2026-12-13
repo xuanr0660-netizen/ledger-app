@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../store/db';
 import { TxType } from '../types';
 import { currentMonth, monthLabel, monthLabelShort, recentMonths, shiftMonth } from '../lib/date';
-import { fmtCompact, fmtShort, fmtYuan } from '../lib/format';
+import { fmtShort, fmtYuan } from '../lib/format';
 import { categoryTotals, monthlySeries, totals, txsOfMonth } from '../lib/stats';
 import {
   buildCsv,
@@ -381,7 +381,7 @@ export default function StatsScreen() {
                 height={110}
                 gap={mode === 'year' ? 4 : 8}
                 valueFontSize={mode === 'year' ? 9 : 10}
-                formatValue={(v) => (mode === 'year' ? fmtShort(v) : fmtCompact(v))}
+                formatValue={(v) => fmtShort(v)}
                 data={series.map((s) => ({
                   label: monthLabelShort(s.month),
                   value: s.value,

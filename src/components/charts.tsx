@@ -128,7 +128,7 @@ export function BarChart({
             {d.value > 0 ? (
               <Text
                 style={{
-                  color: d.highlight ? t.primary : t.textMuted,
+                  color: d.highlight ? t.primary : t.textSub,
                   fontSize: valueFontSize,
                   marginBottom: 4,
                   fontVariant: ['tabular-nums'],
