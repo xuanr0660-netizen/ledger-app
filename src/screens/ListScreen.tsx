@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Alert, Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../store/db';
 import { useFilter } from '../store/filter';
@@ -25,6 +25,16 @@ export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdi
   const [bookOpen, setBookOpen] = useState(false);
   const [picking, setPicking] = useState<'start' | 'end' | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  // 键盘弹起时隐藏「记一笔」按钮：否则 adjustResize 会把它顶到屏幕中间
+  const [kbOpen, setKbOpen] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setKbOpen(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKbOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const bookId = db.settings.activeBookId;
   const book = db.books.find((b) => b.id === bookId) ?? db.books[0];
@@ -293,35 +303,37 @@ export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdi
       </ScrollView>
 
       {/* 记一笔 */}
-      <View
-        pointerEvents="box-none"
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: insets.bottom + 78,
-          alignItems: 'center',
-        }}
-      >
-        <Press
-          onPress={onAdd}
+      {kbOpen ? null : (
+        <View
+          pointerEvents="box-none"
           style={{
-            width: 58,
-            height: 58,
-            borderRadius: 29,
-            backgroundColor: t.primary,
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: insets.bottom + 78,
             alignItems: 'center',
-            justifyContent: 'center',
-            shadowColor: t.primary,
-            shadowOpacity: 0.35,
-            shadowRadius: 12,
-            shadowOffset: { width: 0, height: 6 },
-            elevation: 6,
           }}
         >
-          <Text style={{ color: t.onPrimary, fontSize: 30, marginTop: -2, fontWeight: '400' }}>+</Text>
-        </Press>
-      </View>
+          <Press
+            onPress={onAdd}
+            style={{
+              width: 58,
+              height: 58,
+              borderRadius: 29,
+              backgroundColor: t.primary,
+              alignItems: 'center',
+              justifyContent: 'center',
+              shadowColor: t.primary,
+              shadowOpacity: 0.35,
+              shadowRadius: 12,
+              shadowOffset: { width: 0, height: 6 },
+              elevation: 6,
+            }}
+          >
+            <Text style={{ color: t.onPrimary, fontSize: 30, marginTop: -2, fontWeight: '400' }}>+</Text>
+          </Press>
+        </View>
+      )}
 
       {/* 账本切换 */}
       <Sheet visible={bookOpen} onClose={() => setBookOpen(false)} title="切换账本">

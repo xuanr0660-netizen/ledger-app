@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import './lib/web-alert';
+import { installWebStyleFixes } from './lib/web-style';
 import { ActivityIndicator, Modal, Platform, Text, useColorScheme, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -250,6 +251,7 @@ function WebFrame({ children }: { children: React.ReactNode }) {
 /* -------------------------------- App --------------------------------- */
 
 export default function App() {
+  installWebStyleFixes();
   return (
     <SafeAreaProvider>
       <ThemeProvider>
