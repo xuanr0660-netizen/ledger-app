@@ -27,6 +27,14 @@ function overviewSize(text: string): number {
   return 10;
 }
 
+/** 净值数字的字号：长了就缩小，避免把左边的标签挤变形 */
+function netSize(text: string): number {
+  if (text.length <= 10) return 18;
+  if (text.length <= 13) return 16;
+  if (text.length <= 16) return 14;
+  return 12;
+}
+
 export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdit: (tx: Tx) => void }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -86,6 +94,13 @@ export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdi
   const searching = query.trim().length > 0;
   const isCurrentMonth = month === currentMonth();
 
+  // 三列用同一个字号（按最长的那列来缩），否则一个字大一个字小，看着像排版坏了
+  const overviewColSize = Math.min(
+    overviewSize(fmtYuan(sum.expense)),
+    overviewSize(fmtYuan(sum.balance, { sign: sum.balance > 0 })),
+    overviewSize(fmtYuan(sum.income)),
+  );
+
   /** 换月并把列表拉回顶部 */
   const switchMonth = (m: string) => {
     if (m === month) return;
@@ -142,7 +157,8 @@ export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdi
     const rel = relativeDayLabel(date);
     const y = date.slice(0, 4);
     const yearPart = y !== String(new Date().getFullYear()) ? `${y}年 ` : '';
-    return `${rel ? `${rel} · ` : ''}${yearPart}${dateLabel(date)}`;
+    // 去掉星期：日期占位少一点，右边那行「支¥… 收¥…」才放得下
+    return `${rel ? `${rel} · ` : ''}${yearPart}${dateLabel(date).replace(/\s*周.$/, '')}`;
   };
 
   const onLongPress = (tx: Tx) => {
@@ -296,7 +312,7 @@ export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdi
                 numberOfLines={1}
                 style={{
                   color: t.text,
-                  fontSize: overviewSize(fmtYuan(sum.expense)),
+                  fontSize: overviewColSize,
                   fontWeight: '600',
                   marginTop: 6,
                   fontVariant: ['tabular-nums'],
@@ -311,7 +327,7 @@ export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdi
                 numberOfLines={1}
                 style={{
                   color: sum.balance >= 0 ? t.text : t.danger,
-                  fontSize: overviewSize(fmtYuan(sum.balance, { sign: sum.balance > 0 })),
+                    fontSize: overviewColSize,
                   fontWeight: '600',
                   marginTop: 6,
                   fontVariant: ['tabular-nums'],
@@ -326,7 +342,7 @@ export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdi
                 numberOfLines={1}
                 style={{
                   color: t.text,
-                  fontSize: overviewSize(fmtYuan(sum.income)),
+                  fontSize: overviewColSize,
                   fontWeight: '600',
                   marginTop: 6,
                   fontVariant: ['tabular-nums'],
@@ -342,16 +358,20 @@ export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdi
               <>
                 <Divider style={{ marginVertical: 14 }} />
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <View>
+                  <View style={{ flexShrink: 1, marginRight: 10 }}>
                     <Text style={{ color: t.textMuted, fontSize: 13 }}>净值</Text>
-                    <Text style={{ color: t.textMuted, fontSize: 11, marginTop: 2, fontVariant: ['tabular-nums'] }}>
+                    <Text
+                      numberOfLines={1}
+                      style={{ color: t.textMuted, fontSize: 11, marginTop: 2, fontVariant: ['tabular-nums'] }}
+                    >
                       资产 {fmtYuan(s.assets)} · 负债 {fmtYuan(s.liabilities)}
                     </Text>
                   </View>
                   <Text
+                    numberOfLines={1}
                     style={{
                       color: s.net >= 0 ? t.text : t.danger,
-                      fontSize: 18,
+                      fontSize: netSize(fmtYuan(s.net, { sign: s.net > 0 })),
                       fontWeight: '700',
                       fontVariant: ['tabular-nums'],
                     }}

@@ -6,9 +6,9 @@ import { useTheme } from '../theme-context';
 import DateWheelSheet from '../components/DateWheelSheet';
 import { TxList } from '../components/TxList';
 import { BackArrow, PageHeader, Press } from '../components/ui';
-import { currentMonth, monthGrid, monthLabel, toDateStr } from '../lib/date';
+import { currentMonth, monthGrid, monthLabel, shiftMonth, toDateStr } from '../lib/date';
 import { groupByDate, txsOfMonth } from '../lib/stats';
-import { fmtYuan } from '../lib/format';
+import { fmtShort, fmtYuan } from '../lib/format';
 
 const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
 
@@ -92,7 +92,18 @@ export default function CalendarScreen({
       />
 
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
-        <View style={{ alignItems: 'center', paddingTop: 6 }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 12,
+            paddingTop: 6,
+          }}
+        >
+          <Press onPress={() => pickMonth(shiftMonth(month, -1))} hitSlop={12} style={{ padding: 4 }}>
+            <Text style={{ color: t.textSub, fontSize: 20, fontWeight: '300' }}>‹</Text>
+          </Press>
           <Press
             onPress={() => setMonthOpen(true)}
             style={{
@@ -107,6 +118,9 @@ export default function CalendarScreen({
           >
             <Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>{monthLabel(month)}</Text>
             <Text style={{ color: t.textMuted, fontSize: 11 }}>▾</Text>
+          </Press>
+          <Press onPress={() => pickMonth(shiftMonth(month, 1))} hitSlop={12} style={{ padding: 4 }}>
+            <Text style={{ color: t.textSub, fontSize: 20, fontWeight: '300' }}>›</Text>
           </Press>
         </View>
 
@@ -141,6 +155,7 @@ export default function CalendarScreen({
                             : 'transparent',
                         borderWidth: isSel ? 1.5 : 0,
                         borderColor: t.primary,
+                        overflow: 'hidden',
                       }}
                     >
                       <Text
@@ -153,12 +168,18 @@ export default function CalendarScreen({
                         {Number(c.date.slice(8))}
                       </Text>
                       {d?.expense ? (
-                        <Text style={{ fontSize: 9, color: t.expense, marginTop: 1 }} numberOfLines={1}>
-                          {Math.round(d.expense / 100)}
+                        <Text
+                          numberOfLines={1}
+                          style={{ fontSize: 9, color: t.expense, marginTop: 1, maxWidth: '90%' }}
+                        >
+                          {fmtShort(d.expense)}
                         </Text>
                       ) : d?.income ? (
-                        <Text style={{ fontSize: 9, color: t.income, marginTop: 1 }} numberOfLines={1}>
-                          +{Math.round(d.income / 100)}
+                        <Text
+                          numberOfLines={1}
+                          style={{ fontSize: 9, color: t.income, marginTop: 1, maxWidth: '90%' }}
+                        >
+                          +{fmtShort(d.income)}
                         </Text>
                       ) : null}
                     </View>
