@@ -170,14 +170,24 @@ export default function CalendarScreen({
                       {d?.expense ? (
                         <Text
                           numberOfLines={1}
-                          style={{ fontSize: 9, color: t.expense, marginTop: 1, maxWidth: '90%' }}
+                          allowFontScaling={false}
+                          style={{
+                            fontSize: fmtShort(d.expense).length > 5 ? 7.5 : 9,
+                            color: t.expense,
+                            marginTop: 1,
+                          }}
                         >
                           {fmtShort(d.expense)}
                         </Text>
                       ) : d?.income ? (
                         <Text
                           numberOfLines={1}
-                          style={{ fontSize: 9, color: t.income, marginTop: 1, maxWidth: '90%' }}
+                          allowFontScaling={false}
+                          style={{
+                            fontSize: `+${fmtShort(d.income)}`.length > 5 ? 7.5 : 9,
+                            color: t.income,
+                            marginTop: 1,
+                          }}
                         >
                           +{fmtShort(d.income)}
                         </Text>
