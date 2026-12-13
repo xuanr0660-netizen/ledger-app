@@ -22,7 +22,9 @@ function overviewSize(text: string): number {
   if (n <= 7) return 20;
   if (n <= 9) return 17;
   if (n <= 11) return 15;
-  return 13;
+  if (n <= 14) return 13;
+  if (n <= 17) return 11;
+  return 10;
 }
 
 export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdit: (tx: Tx) => void }) {
