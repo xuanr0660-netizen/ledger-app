@@ -7,6 +7,16 @@ import { useTheme } from '../theme-context';
 
 export type RingSlice = { label: string; value: number; color: string };
 
+/** 金额位数越多字号越小，保证长金额也能完整落在圆环中间。 */
+function centerFontSize(text: string): number {
+  const n = text.length;
+  if (n <= 7) return 24;
+  if (n <= 9) return 21;
+  if (n <= 11) return 18;
+  if (n <= 14) return 15;
+  return 13;
+}
+
 export function RingChart({
   data,
   size = 190,
@@ -72,12 +82,15 @@ export function RingChart({
           ) : null}
           {centerValue ? (
             <Text
+              numberOfLines={1}
               style={{
                 color: t.text,
-                fontSize: 24,
+                fontSize: centerFontSize(centerValue),
                 fontWeight: '700',
                 fontVariant: ['tabular-nums'],
                 letterSpacing: -0.5,
+                maxWidth: size - thickness * 2 - 16,
+                textAlign: 'center',
               }}
             >
               {centerValue}
@@ -107,7 +120,7 @@ export function BarChart({
   const t = useTheme();
   const max = Math.max(...data.map((d) => d.value), 1);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: height + 34, gap }}>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: height + 48, gap }}>
       {data.map((d) => {
         const h = Math.max((d.value / max) * height, d.value > 0 ? 4 : 2);
         return (

@@ -1,30 +1,42 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Keyboard, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../store/db';
 import { useFilter } from '../store/filter';
 import { Tx } from '../types';
-import { currentMonth, dateLabel, relativeDayLabel } from '../lib/date';
+import { currentMonth, dateLabel, monthLabel, relativeDayLabel } from '../lib/date';
 import { fmtYuan } from '../lib/format';
-import { groupByDate, searchTxs, totals, txsInRange } from '../lib/stats';
-import { resolveRange } from '../lib/range';
+import { groupByDate, searchTxs, totals, txsOfMonth } from '../lib/stats';
 import { summaryOf } from '../lib/accounts';
 import { useTheme } from '../theme-context';
 import { radius } from '../theme';
 import { Card, Divider, EmptyState, Press, Sheet } from '../components/ui';
 import { ProgressBar } from '../components/charts';
 import { TxList } from '../components/TxList';
-import { RangeChips } from '../components/RangeChips';
 import DateWheelSheet from '../components/DateWheelSheet';
+
+/** 三列金额字数多了就缩字号，避免撑出列宽。 */
+function overviewSize(text: string): number {
+  const n = text.length;
+  if (n <= 7) return 20;
+  if (n <= 9) return 17;
+  if (n <= 11) return 15;
+  return 13;
+}
 
 export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdit: (tx: Tx) => void }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { db, deleteTx, setActiveBook } = useStore();
-  const { rangeKey, custom, query, setRangeKey, setCustom, setQuery, reset } = useFilter();
+  const { query, setQuery } = useFilter();
   const [bookOpen, setBookOpen] = useState(false);
-  const [picking, setPicking] = useState<'start' | 'end' | null>(null);
+  const [month, setMonth] = useState(currentMonth());
+  const [monthOpen, setMonthOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  // RN 0.88 的 ScrollView ref 实际类型是 ScrollViewInstance（不是组件类型），这里按实例用 any
+  const scrollRef = useRef<any>(null);
+  const bottomTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // 键盘弹起时隐藏「记一笔」按钮：否则 adjustResize 会把它顶到屏幕中间
   const [kbOpen, setKbOpen] = useState(false);
   useEffect(() => {
@@ -39,12 +51,28 @@ export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdi
   const bookId = db.settings.activeBookId;
   const book = db.books.find((b) => b.id === bookId) ?? db.books[0];
 
-  const range = useMemo(() => resolveRange(rangeKey, custom), [rangeKey, custom]);
   const catMap = useMemo(() => new Map(db.categories.map((c) => [c.id, c])), [db.categories]);
   const accMap = useMemo(() => new Map(db.accounts.map((a) => [a.id, a])), [db.accounts]);
 
-  const ranged = useMemo(() => txsInRange(db, bookId, range), [db, bookId, range]);
-  const txs = useMemo(() => searchTxs(ranged, query, catMap), [ranged, query, catMap]);
+  /** 有记账记录的月份（升序），用于「滚到边界自动换月」时跳过空月份 */
+  const monthsWithData = useMemo(() => {
+    const s = new Set<string>();
+    for (const x of db.txs) if (x.bookId === bookId) s.add(x.date.slice(0, 7));
+    return Array.from(s).sort();
+  }, [db.txs, bookId]);
+
+  const prevMonth = useMemo(() => {
+    const arr = monthsWithData.filter((m) => m < month);
+    return arr.length ? arr[arr.length - 1] : null;
+  }, [monthsWithData, month]);
+
+  const nextMonth = useMemo(() => {
+    const arr = monthsWithData.filter((m) => m > month);
+    return arr.length ? arr[0] : null;
+  }, [monthsWithData, month]);
+
+  const monthTxs = useMemo(() => txsOfMonth(db, bookId, month), [db, bookId, month]);
+  const txs = useMemo(() => searchTxs(monthTxs, query, catMap), [monthTxs, query, catMap]);
   const sum = useMemo(() => totals(txs), [txs]);
   const groups = useMemo(() => groupByDate(txs), [txs]);
 
@@ -53,9 +81,59 @@ export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdi
   const budgetColor = budgetRatio >= 1 ? t.danger : budgetRatio >= 0.8 ? t.warn : t.primary;
 
   const searching = query.trim().length > 0;
-  const dirty = rangeKey !== 'thisMonth' || searching;
-  const isCurrentMonth =
-    range.start.slice(0, 7) === currentMonth() && range.end.slice(0, 7) === currentMonth();
+  const isCurrentMonth = month === currentMonth();
+
+  /** 换月并把列表拉回顶部 */
+  const switchMonth = (m: string) => {
+    if (m === month) return;
+    if (bottomTimer.current) {
+      clearTimeout(bottomTimer.current);
+      bottomTimer.current = null;
+    }
+    setMonth(m);
+    setTimeout(() => scrollRef.current?.scrollTo({ y: 0, animated: false }), 0);
+  };
+
+  /** 顶部下拉 = 更早的月份（跳过没有记录的月份） */
+  const onRefresh = () => {
+    if (!prevMonth) {
+      setRefreshing(false);
+      return;
+    }
+    setRefreshing(true);
+    setTimeout(() => {
+      setRefreshing(false);
+      switchMonth(prevMonth);
+    }, 220);
+  };
+
+  /** 滚到底部停留片刻 = 更晚的月份 */
+  const onScroll = (e: any) => {
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+    const scrollable = contentSize.height - layoutMeasurement.height;
+    // 内容不足一屏时不做底部切换，否则会一路自动翻月
+    if (scrollable < 40) return;
+    const atBottom = contentOffset.y + layoutMeasurement.height >= contentSize.height - 6;
+    if (!atBottom) {
+      if (bottomTimer.current) {
+        clearTimeout(bottomTimer.current);
+        bottomTimer.current = null;
+      }
+      return;
+    }
+    if (bottomTimer.current) return;
+    bottomTimer.current = setTimeout(() => {
+      bottomTimer.current = null;
+      if (nextMonth) switchMonth(nextMonth);
+    }, 620);
+  };
+
+  useEffect(
+    () => () => {
+      if (bottomTimer.current) clearTimeout(bottomTimer.current);
+    },
+    [],
+  );
 
   const dayTitle = (date: string) => {
     const rel = relativeDayLabel(date);
@@ -92,9 +170,9 @@ export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdi
             <Text style={{ color: t.textMuted, fontSize: 12, fontVariant: ['tabular-nums'] }}>
               {txs.length} 笔
             </Text>
-            {dirty ? (
-              <Press onPress={reset} hitSlop={10}>
-                <Text style={{ color: t.primary, fontSize: 13 }}>重置</Text>
+            {searching ? (
+              <Press onPress={() => setQuery('')} hitSlop={10}>
+                <Text style={{ color: t.primary, fontSize: 13 }}>清除</Text>
               </Press>
             ) : null}
           </View>
@@ -130,52 +208,72 @@ export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdi
         </View>
         ) : null}
 
-        {/* 时间范围 */}
-        <View style={{ marginTop: 10 }}>
-          <RangeChips active={rangeKey} onPick={setRangeKey} />
-        </View>
-
-        {/* 自定义起止 */}
-        {rangeKey === 'custom' ? (
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-            {(
-              [
-                ['start', '开始'],
-                ['end', '结束'],
-              ] as const
-            ).map(([key, label]) => (
+        {/* 月份：点开可选月；列表下拉/滑到底自动翻到最近有记录的月份 */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+          <Press
+            onPress={() => setMonthOpen(true)}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, paddingRight: 10 }}
+          >
+            <Text style={{ color: t.text, fontSize: 17, fontWeight: '600', fontVariant: ['tabular-nums'] }}>
+              {monthLabel(month)}
+            </Text>
+            <Text style={{ color: t.textMuted, fontSize: 10 }}>▾</Text>
+          </Press>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 8 }}>
+            {prevMonth ? (
               <Press
-                key={key}
-                onPress={() => setPicking(key)}
+                onPress={() => switchMonth(prevMonth)}
                 style={{
-                  flex: 1,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  backgroundColor: t.card,
-                  borderRadius: radius.md,
-                  paddingHorizontal: 12,
-                  paddingVertical: 9,
+                  paddingHorizontal: 9,
+                  paddingVertical: 3,
+                  borderRadius: 999,
                   borderWidth: 1,
                   borderColor: t.border,
+                  backgroundColor: t.card,
                 }}
               >
-                <Text style={{ color: t.textMuted, fontSize: 12 }}>{label}</Text>
-                <Text style={{ color: t.primary, fontSize: 13, fontVariant: ['tabular-nums'] }}>
-                  {custom[key].slice(5)}
-                </Text>
+                <Text style={{ color: t.textSub, fontSize: 11 }}>↑ 上个月</Text>
               </Press>
-            ))}
+            ) : null}
+            {nextMonth ? (
+              <Press
+                onPress={() => switchMonth(nextMonth)}
+                style={{
+                  paddingHorizontal: 9,
+                  paddingVertical: 3,
+                  borderRadius: 999,
+                  borderWidth: 1,
+                  borderColor: t.border,
+                  backgroundColor: t.card,
+                }}
+              >
+                <Text style={{ color: t.textSub, fontSize: 11 }}>下个月 ↓</Text>
+              </Press>
+            ) : null}
           </View>
-        ) : null}
+        </View>
       </View>
 
       <ScrollView
+        ref={scrollRef}
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 150 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        onScroll={onScroll}
+        scrollEventThrottle={64}
+        refreshControl={
+          prevMonth ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={t.primary}
+              colors={[t.primary]}
+              title={`${monthLabel(prevMonth)}`}
+            />
+          ) : undefined
+        }
       >
         {/* 收支总览（钱迹式三列居中） */}
         <Card pad={18}>
@@ -186,9 +284,10 @@ export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdi
             <View style={{ flex: 1, alignItems: 'center' }}>
               <Text style={{ color: t.textMuted, fontSize: 12 }}>支出</Text>
               <Text
+                numberOfLines={1}
                 style={{
                   color: t.text,
-                  fontSize: 20,
+                  fontSize: overviewSize(fmtYuan(sum.expense)),
                   fontWeight: '600',
                   marginTop: 6,
                   fontVariant: ['tabular-nums'],
@@ -200,9 +299,10 @@ export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdi
             <View style={{ flex: 1, alignItems: 'center' }}>
               <Text style={{ color: t.textMuted, fontSize: 12 }}>结余</Text>
               <Text
+                numberOfLines={1}
                 style={{
                   color: sum.balance >= 0 ? t.text : t.danger,
-                  fontSize: 20,
+                  fontSize: overviewSize(fmtYuan(sum.balance, { sign: sum.balance > 0 })),
                   fontWeight: '600',
                   marginTop: 6,
                   fontVariant: ['tabular-nums'],
@@ -214,9 +314,10 @@ export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdi
             <View style={{ flex: 1, alignItems: 'center' }}>
               <Text style={{ color: t.textMuted, fontSize: 12 }}>收入</Text>
               <Text
+                numberOfLines={1}
                 style={{
                   color: t.text,
-                  fontSize: 20,
+                  fontSize: overviewSize(fmtYuan(sum.income)),
                   fontWeight: '600',
                   marginTop: 6,
                   fontVariant: ['tabular-nums'],
@@ -261,11 +362,13 @@ export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdi
           })()}
         </Card>
 
-        {/* 预算（仅本月有意义） */}
-        {budget && isCurrentMonth && !searching ? (
+        {/* 预算：额度和查看的月份无关，进度按当前查看月份的支出算 */}
+        {budget && !searching ? (
           <Card style={{ marginTop: 12 }} pad={16}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-              <Text style={{ color: t.textSub, fontSize: 13, fontWeight: '500' }}>本月预算</Text>
+              <Text style={{ color: t.textSub, fontSize: 13, fontWeight: '500' }}>
+                {isCurrentMonth ? '本月预算' : `${Number(month.slice(5))}月预算`}
+              </Text>
               <Text style={{ color: t.textMuted, fontSize: 12, fontVariant: ['tabular-nums'] }}>
                 {fmtYuan(sum.expense)} / {fmtYuan(budget.amount)}
               </Text>
@@ -282,23 +385,57 @@ export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdi
         {/* 明细 */}
         {groups.length === 0 ? (
           searching ? (
-            <EmptyState emoji="🔍" title="没有匹配的记录" hint="换个关键词或时间范围" />
+            <EmptyState emoji="🔍" title="没有匹配的记录" hint="换个关键词试试" />
           ) : (
             <EmptyState
               emoji="🪙"
-              title="这段时间还没有记录"
-              hint={rangeKey === 'thisMonth' ? '点下面的 + 记第一笔' : '换个时间范围看看'}
+              title={`${monthLabel(month)}还没有记录`}
+              hint={isCurrentMonth ? '点下面的 + 记第一笔' : '上下滑动可以换到有记录的月份'}
             />
           )
         ) : (
-          <TxList
-            groups={groups}
-            catMap={catMap}
-            accMap={accMap}
-            onPress={onEdit}
-            onLongPress={onLongPress}
-            dayLabel={dayTitle}
-          />
+          <>
+            <TxList
+              groups={groups}
+              catMap={catMap}
+              accMap={accMap}
+              onPress={onEdit}
+              onLongPress={onLongPress}
+              dayLabel={dayTitle}
+            />
+            {!searching ? (
+              nextMonth ? (
+                <Press
+                  onPress={() => switchMonth(nextMonth)}
+                  style={{
+                    alignSelf: 'center',
+                    marginTop: 16,
+                    marginBottom: 8,
+                    paddingVertical: 7,
+                    paddingHorizontal: 14,
+                    borderRadius: 999,
+                    backgroundColor: t.cardAlt,
+                  }}
+                >
+                  <Text style={{ textAlign: 'center', color: t.textSub, fontSize: 11 }}>
+                    滑到底部切换 · 或点这里到 {monthLabel(nextMonth)}
+                  </Text>
+                </Press>
+              ) : (
+                <Text
+                  style={{
+                    textAlign: 'center',
+                    color: t.textMuted,
+                    fontSize: 11,
+                    marginTop: 16,
+                    marginBottom: 8,
+                  }}
+                >
+                  已经是最近的一个月
+                </Text>
+              )
+            ) : null}
+          </>
         )}
       </ScrollView>
 
@@ -360,12 +497,14 @@ export default function ListScreen({ onAdd, onEdit }: { onAdd: () => void; onEdi
       </Sheet>
 
       <DateWheelSheet
-        visible={picking !== null}
-        value={picking === 'end' ? custom.end : custom.start}
-        onClose={() => setPicking(null)}
+        visible={monthOpen}
+        value={month}
+        mode="ym"
+        title="选择月份"
+        onClose={() => setMonthOpen(false)}
         onPick={(d) => {
-          setCustom(picking === 'end' ? { ...custom, end: d } : { ...custom, start: d });
-          setPicking(null);
+          setMonthOpen(false);
+          switchMonth(d);
         }}
       />
     </View>

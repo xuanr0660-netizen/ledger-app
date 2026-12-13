@@ -257,7 +257,7 @@ export default function StatsScreen() {
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 130 }}
         showsVerticalScrollIndicator={false}
       >
-        {items.length === 0 ? (
+        {txs.length === 0 ? (
           <EmptyState emoji="📊" title="还没有数据" hint="记几笔之后这里会出现图表" />
         ) : (
           <>
@@ -273,37 +273,54 @@ export default function StatsScreen() {
                   ]}
                 />
               </View>
-              <RingChart
-                data={ring}
-                size={200}
-                thickness={20}
-                centerLabel={`${mode === 'year' ? '本年' : '本月'}${type === 'expense' ? '支出' : '收入'}`}
-                centerValue={fmtYuan(total)}
-              />
-              <View style={{ flexDirection: 'row', gap: 24, marginTop: 18 }}>
-                <View style={{ alignItems: 'center' }}>
-                  <Text style={{ color: t.textMuted, fontSize: 11 }}>笔数</Text>
-                  <Text style={{ color: t.text, fontSize: 15, fontWeight: '600', marginTop: 2 }}>
-                    {txs.filter((x) => x.type === type).length}
+              {items.length === 0 ? (
+                <View style={{ paddingVertical: 44, alignItems: 'center' }}>
+                  <Text style={{ fontSize: 30 }}>🧾</Text>
+                  <Text style={{ color: t.textMuted, fontSize: 13, marginTop: 12 }}>
+                    {mode === 'year' ? '本年' : '本月'}没有{typeLabel}记录
+                  </Text>
+                  <Text style={{ color: t.textMuted, fontSize: 11, marginTop: 4 }}>
+                    点上面「支出」就能切回去
                   </Text>
                 </View>
-                <View style={{ width: 1, backgroundColor: t.border }} />
-                <View style={{ alignItems: 'center' }}>
-                  <Text style={{ color: t.textMuted, fontSize: 11 }}>日均</Text>
-                  <Text style={{ color: t.text, fontSize: 15, fontWeight: '600', marginTop: 2 }}>
-                    {fmtYuan(Math.round(avg))}
-                  </Text>
-                </View>
-                <View style={{ width: 1, backgroundColor: t.border }} />
-                <View style={{ alignItems: 'center' }}>
-                  <Text style={{ color: t.textMuted, fontSize: 11 }}>最大单笔</Text>
-                  <Text style={{ color: t.text, fontSize: 15, fontWeight: '600', marginTop: 2 }}>
-                    {fmtYuan(Math.max(0, ...txs.filter((x) => x.type === type).map((x) => x.amount)))}
-                  </Text>
-                </View>
-              </View>
+              ) : (
+                <>
+                  <RingChart
+                    data={ring}
+                    size={200}
+                    thickness={20}
+                    centerLabel={`${mode === 'year' ? '本年' : '本月'}${
+                      type === 'expense' ? '支出' : '收入'
+                    }`}
+                    centerValue={fmtYuan(total)}
+                  />
+                  <View style={{ flexDirection: 'row', gap: 24, marginTop: 18 }}>
+                    <View style={{ alignItems: 'center' }}>
+                      <Text style={{ color: t.textMuted, fontSize: 11 }}>笔数</Text>
+                      <Text style={{ color: t.text, fontSize: 15, fontWeight: '600', marginTop: 2 }}>
+                        {txs.filter((x) => x.type === type).length}
+                      </Text>
+                    </View>
+                    <View style={{ width: 1, backgroundColor: t.border }} />
+                    <View style={{ alignItems: 'center' }}>
+                      <Text style={{ color: t.textMuted, fontSize: 11 }}>日均</Text>
+                      <Text style={{ color: t.text, fontSize: 15, fontWeight: '600', marginTop: 2 }}>
+                        {fmtYuan(Math.round(avg))}
+                      </Text>
+                    </View>
+                    <View style={{ width: 1, backgroundColor: t.border }} />
+                    <View style={{ alignItems: 'center' }}>
+                      <Text style={{ color: t.textMuted, fontSize: 11 }}>最大单笔</Text>
+                      <Text style={{ color: t.text, fontSize: 15, fontWeight: '600', marginTop: 2 }}>
+                        {fmtYuan(Math.max(0, ...txs.filter((x) => x.type === type).map((x) => x.amount)))}
+                      </Text>
+                    </View>
+                  </View>
+                </>
+              )}
             </Card>
 
+            {items.length > 0 ? (
             <Card style={{ marginTop: 12 }} pad={16}>
               <Text style={{ color: t.text, fontSize: 15, fontWeight: '600', marginBottom: 14 }}>
                 分类排行
@@ -349,6 +366,7 @@ export default function StatsScreen() {
                 </View>
               ))}
             </Card>
+            ) : null}
 
             <Card style={{ marginTop: 12 }} pad={16}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 }}>
