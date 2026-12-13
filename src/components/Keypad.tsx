@@ -29,7 +29,7 @@ export function appendKey(value: string, key: string): string {
     return value + key;
   }
   if (value === '0') return key;
-  if (value.replace('.', '').length >= 8) return value;
+  if (value.replace('.', '').length >= 11) return value;
   return value + key;
 }
 

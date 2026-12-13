@@ -64,6 +64,8 @@ export default function EntryScreen({
   }, [accounts]);
 
   const cents = parseAmountToCents(amountStr);
+
+  const amountText = `¥ ${cents > 0 ? fmtYuan(cents) : '0.00'}`;
   const category = categories.find((c) => c.id === categoryId);
   const account = accounts.find((a) => a.id === accountId);
 
@@ -153,7 +155,14 @@ export default function EntryScreen({
         ) : null}
         <Text
           style={{
-            fontSize: 42,
+            fontSize: (() => {
+              const n = amountText.length;
+              if (n <= 10) return 42;
+              if (n <= 13) return 34;
+              if (n <= 16) return 28;
+              if (n <= 19) return 24;
+              return 20;
+            })(),
             fontWeight: '700',
             letterSpacing: -1,
             fontVariant: ['tabular-nums'],
@@ -162,7 +171,7 @@ export default function EntryScreen({
           numberOfLines={1}
           adjustsFontSizeToFit
         >
-          ¥ {cents > 0 ? fmtYuan(cents) : '0.00'}
+          {amountText}
         </Text>
         <Text style={{ color: t.textMuted, fontSize: 12, marginTop: 2 }} numberOfLines={1}>
           {dateLabel(date)}
