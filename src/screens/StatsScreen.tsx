@@ -107,7 +107,9 @@ export default function StatsScreen() {
     try {
       setExporting(true);
       const csv = buildCsv(txs, catName, accName);
-      await saveTextFile(fileName('csv'), csv, 'text/csv');
+      const name = fileName('csv');
+      await saveTextFile(name, csv, 'text/csv');
+      Alert.alert('已导出', `${name}\n\n共 ${txs.length} 笔。Android 里一般存到「下载」目录。`);
     } catch (e: any) {
       Alert.alert('导出失败', e?.message ?? String(e));
     } finally {
@@ -169,7 +171,9 @@ export default function StatsScreen() {
           });
         }
         if (!alive) return;
-        await saveBinaryFile(fileName('png'), b64, 'image/png');
+        const name = fileName('png');
+        await saveBinaryFile(name, b64, 'image/png');
+        Alert.alert('已导出', `${name}\n\n图片可以直接发微信。Android 里一般存到「下载」目录。`);
       } catch (e: any) {
         if (alive) Alert.alert('导出失败', e?.message ?? String(e));
       } finally {
@@ -307,7 +311,9 @@ export default function StatsScreen() {
                   />
                   <View style={{ flexDirection: 'row', gap: 24, marginTop: 18 }}>
                     <View style={{ alignItems: 'center' }}>
-                      <Text style={{ color: t.textMuted, fontSize: 11 }}>笔数</Text>
+                      <Text style={{ color: t.textMuted, fontSize: 11 }}>
+                        {type === 'expense' ? '支出笔数' : '收入笔数'}
+                      </Text>
                       <Text
                         style={{
                           color: t.text,
