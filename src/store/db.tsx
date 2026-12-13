@@ -14,6 +14,7 @@ import { applyRecurrings } from './recurring';
 import { parseImport } from './backup';
 import { genId } from '../lib/format';
 import { currentMonth, toDateStr } from '../lib/date';
+import type { ImportRow } from '../lib/tximport';
 
 const STORAGE_KEY = 'ledger.db.v1';
 
@@ -79,6 +80,15 @@ type Store = {
   replaceAll: (db: DB) => void;
   clearAll: () => void;
   loadSample: () => void;
+  /** 批量导入账单（合并，不覆盖）。返回实际写入数量与新创建的分类/账户名 */
+  importTxs: (rows: ImportRow[], opts?: { skipDuplicates?: boolean }) => ImportStats;
+};
+
+export type ImportStats = {
+  added: number;
+  skipped: number;
+  newCategories: string[];
+  newAccounts: string[];
 };
 
 const StoreContext = createContext<Store | null>(null);
@@ -341,6 +351,90 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       },
       loadSample: () =>
         mutate((d) => ({ ...d, txs: [...sampleTxs(d.settings.activeBookId), ...d.txs] })),
+
+      importTxs: (rows, opts) => {
+        const cats = [...db.categories];
+        const accs = [...db.accounts];
+        const stats: ImportStats = { added: 0, skipped: 0, newCategories: [], newAccounts: [] };
+        const picked: Tx[] = [];
+        const stamp = Date.now();
+
+        const catFallback = (type: Tx['type']) =>
+          cats.find((c) => c.type === type && !c.archived) ?? cats.find((c) => c.type === type) ?? cats[0];
+
+        for (const r of rows) {
+          if (
+            opts?.skipDuplicates &&
+            db.txs.some(
+              (t) =>
+                t.date === r.date &&
+                t.type === r.type &&
+                t.amount === r.amount &&
+                t.note.trim() === r.note.trim(),
+            )
+          ) {
+            stats.skipped += 1;
+            continue;
+          }
+
+          let cat = cats.find((c) => c.name.trim() === r.category.trim() && c.type === r.type);
+          if (!cat && r.category.trim()) {
+            cat = {
+              id: genId('cat'),
+              name: r.category.trim(),
+              emoji: '📦',
+              color: '#A0A6B5',
+              type: r.type,
+              sort: 900,
+            };
+            cats.push(cat);
+            stats.newCategories.push(cat.name);
+          }
+          if (!cat) cat = catFallback(r.type);
+
+          let acc = accs.find((a) => a.name.trim() === r.account.trim());
+          if (!acc && r.account.trim()) {
+            acc = {
+              id: genId('acc'),
+              name: r.account.trim(),
+              emoji: '💳',
+              initialBalance: 0,
+              sort: 900,
+              group: 'asset',
+            };
+            accs.push(acc);
+            stats.newAccounts.push(acc.name);
+          }
+          if (!acc) acc = accs[0];
+
+          const book =
+            db.books.find((b) => b.name.trim() === r.book.trim()) ??
+            db.books.find((b) => b.id === db.settings.activeBookId) ??
+            db.books[0];
+
+          picked.push({
+            id: genId('tx'),
+            type: r.type,
+            amount: Math.max(1, Math.round(r.amount)),
+            categoryId: cat.id,
+            accountId: acc.id,
+            bookId: book?.id ?? db.settings.activeBookId,
+            note: r.note.trim(),
+            date: r.date,
+            createdAt: stamp,
+            updatedAt: stamp,
+          });
+          stats.added += 1;
+        }
+
+        mutate((d) => ({
+          ...d,
+          categories: cats,
+          accounts: accs,
+          txs: [...picked, ...d.txs],
+        }));
+        return stats;
+      },
     };
   }, [db, ready, recovered, autoAdded, mutate]);
 

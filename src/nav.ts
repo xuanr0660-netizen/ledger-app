@@ -5,6 +5,7 @@ export type Route =
   | 'recurring'
   | 'budget'
   | 'data'
+  | 'import'
   | 'transfer'
   | 'debts'
   | 'calendar';

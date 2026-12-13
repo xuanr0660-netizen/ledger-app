@@ -11,6 +11,7 @@ import { Route } from './nav';
 import { Tx } from './types';
 import { Press } from './components/ui';
 import { ChartIcon, ListIcon, SlidersIcon } from './components/TabIcons';
+import { FadeSlide } from './components/Transition';
 import ListScreen from './screens/ListScreen';
 import StatsScreen from './screens/StatsScreen';
 import SettingsScreen from './screens/SettingsScreen';
@@ -19,6 +20,7 @@ import TransferScreen from './screens/TransferScreen';
 import DebtsScreen from './screens/DebtsScreen';
 import LockScreen from './screens/LockScreen';
 import CalendarScreen from './screens/CalendarScreen';
+import { ImportScreen } from './screens/ImportScreen';
 import {
   AccountsScreen,
   BooksScreen,
@@ -152,7 +154,9 @@ function Root() {
       case 'budget':
         return <BudgetScreen onBack={() => setRoute(null)} />;
       case 'data':
-        return <DataScreen onBack={() => setRoute(null)} />;
+        return <DataScreen onBack={() => setRoute(null)} onNavigate={setRoute} />;
+      case 'import':
+        return <ImportScreen onBack={() => setRoute(null)} />;
       case 'transfer':
         return <TransferScreen onBack={() => setRoute(null)} />;
       case 'debts':
@@ -177,11 +181,13 @@ function Root() {
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
 
       <View style={{ flex: 1 }}>
-        {tab === 'list' && (
-          <ListScreen onAdd={() => openEntry(null)} onEdit={(tx) => openEntry(tx)} />
-        )}
-        {tab === 'stats' && <StatsScreen />}
-        {tab === 'settings' && <SettingsScreen onNavigate={setRoute} />}
+        <FadeSlide trigger={tab}>
+          {tab === 'list' && (
+            <ListScreen onAdd={() => openEntry(null)} onEdit={(tx) => openEntry(tx)} />
+          )}
+          {tab === 'stats' && <StatsScreen />}
+          {tab === 'settings' && <SettingsScreen onNavigate={setRoute} />}
+        </FadeSlide>
       </View>
 
       <TabBar tab={tab} onChange={setTab} />

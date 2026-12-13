@@ -137,7 +137,10 @@ export function Press({
       hitSlop={hitSlop}
       style={({ pressed }) => [
         style as ViewStyle,
-        { opacity: disabled ? 0.4 : pressed ? 0.6 : 1 },
+        {
+          opacity: disabled ? 0.4 : pressed ? 0.72 : 1,
+          transform: [{ scale: pressed && !disabled ? 0.985 : 1 }],
+        },
       ]}
     >
       {children}

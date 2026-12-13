@@ -24,6 +24,7 @@ import { currentMonth } from '../lib/date';
 import { accountBalance } from '../lib/stats';
 import { CATEGORY_ICON_GROUPS, IconGroup } from '../lib/icons';
 import { exportJSON, parseImport } from '../store/backup';
+import type { Route } from '../nav';
 
 const BOOK_EMOJIS = ['📒', '📕', '📗', '📘', '📙', '📓', '🧾', '💰'];
 const ACCOUNT_EMOJIS = ['💵', '💬', '🔷', '💳', '🏦', '📱', '🪙', '💎', '🛍️', '🎫', '🏧', '📈'];
@@ -865,7 +866,13 @@ export function BudgetScreen({ onBack }: { onBack: () => void }) {
 }
 
 // ─────────────────────────── 数据与备份 ───────────────────────────
-export function DataScreen({ onBack }: { onBack: () => void }) {
+export function DataScreen({
+  onBack,
+  onNavigate,
+}: {
+  onBack: () => void;
+  onNavigate?: (route: Route) => void;
+}) {
   const t = useTheme();
   const { db, replaceAll, clearAll, loadSample } = useStore();
   const [busy, setBusy] = useState(false);
@@ -1041,6 +1048,14 @@ export function DataScreen({ onBack }: { onBack: () => void }) {
             title="导出完整备份 JSON"
             subtitle="用于换机或恢复，包含所有设置"
             onPress={exportJson}
+            showChevron
+          />
+          <Divider style={{ marginLeft: 46 }} />
+          <ListRow
+            icon={<EmojiCircle emoji="📃" size={34} />}
+            title="导入账单（合并）"
+            subtitle="CSV 或粘贴文本，不会覆盖已有记录"
+            onPress={() => onNavigate?.('import')}
             showChevron
           />
           <Divider style={{ marginLeft: 46 }} />
