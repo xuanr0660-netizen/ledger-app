@@ -116,20 +116,20 @@ export default function ListScreen({
     setTimeout(() => scrollRef.current?.scrollTo({ y: 0, animated: false }), 0);
   };
 
-  /** 顶部下拉 = 更早的月份（跳过没有记录的月份） */
+  /** 顶部下拉 = 更新的月份（跳过没有记录的月份） */
   const onRefresh = () => {
-    if (!prevMonth) {
+    if (!nextMonth) {
       setRefreshing(false);
       return;
     }
     setRefreshing(true);
     setTimeout(() => {
       setRefreshing(false);
-      switchMonth(prevMonth);
+      switchMonth(nextMonth);
     }, 220);
   };
 
-  /** 滚到底部停留片刻 = 更晚的月份 */
+  /** 滚到底部停留片刻 = 更早的月份 */
   const onScroll = (e: any) => {
     const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
     const scrollable = contentSize.height - layoutMeasurement.height;
@@ -146,7 +146,7 @@ export default function ListScreen({
     if (bottomTimer.current) return;
     bottomTimer.current = setTimeout(() => {
       bottomTimer.current = null;
-      if (nextMonth) switchMonth(nextMonth);
+      if (prevMonth) switchMonth(prevMonth);
     }, 620);
   };
 
@@ -258,13 +258,13 @@ export default function ListScreen({
         onScroll={onScroll}
         scrollEventThrottle={64}
         refreshControl={
-          prevMonth ? (
+          nextMonth ? (
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
               tintColor={t.primary}
               colors={[t.primary]}
-              title={`${monthLabel(prevMonth)}`}
+              title={`${monthLabel(nextMonth)}`}
             />
           ) : undefined
         }
@@ -397,9 +397,9 @@ export default function ListScreen({
               onLongPress={onLongPress}
               dayLabel={dayTitle}
             />
-            {nextMonth ? (
+            {prevMonth ? (
               <Press
-                onPress={() => switchMonth(nextMonth)}
+                onPress={() => switchMonth(prevMonth)}
                 style={{
                   alignSelf: 'center',
                   marginTop: 16,
@@ -411,7 +411,7 @@ export default function ListScreen({
                 }}
               >
                 <Text style={{ textAlign: 'center', color: t.textSub, fontSize: 11 }}>
-                  滑到底部切换 · 或点这里到 {monthLabel(nextMonth)}
+                  滑到底部切换 · 或点这里到 {monthLabel(prevMonth)}
                 </Text>
               </Press>
             ) : (
@@ -424,7 +424,7 @@ export default function ListScreen({
                   marginBottom: 8,
                 }}
               >
-                已经是最近的一个月
+                已经是最早的一个月
               </Text>
             )}
           </>
