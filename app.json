@@ -2,7 +2,7 @@
   "expo": {
     "name": "记一笔",
     "slug": "ledger-app",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "ledgerapp",
@@ -19,6 +19,7 @@
     },
     "android": {
       "package": "com.xuanran.ledger",
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#3B6EF6",
         "foregroundImage": "./assets/android-icon-foreground.png",
