@@ -17,7 +17,7 @@ export function fmtYuan(cents: number, opts: { sign?: boolean; decimals?: number
 /** 分 → 紧凑展示：超过 1 万显示 1.2万 */
 export function fmtCompact(cents: number): string {
   const abs = Math.abs(cents);
-  if (abs >= 100000000) return `${(cents / 100000000).toFixed(1)}亿`;
+  if (abs >= 10000000000) return `${(cents / 10000000000).toFixed(1)}亿`;
   if (abs >= 1000000) return `${(cents / 1000000).toFixed(1)}万`;
   return fmtYuan(cents, { decimals: 2 });
 }
@@ -25,7 +25,8 @@ export function fmtCompact(cents: number): string {
 /** 分 → 坐标轴用的极短标签：超过 1 万显示 1.2万，否则整数元 */
 export function fmtShort(cents: number): string {
   const abs = Math.abs(cents);
-  if (abs >= 100000000) return `${(cents / 100000000).toFixed(1)}亿`;
+  if (abs >= 10000000000) return `${(cents / 10000000000).toFixed(1)}亿`;
+  if (abs >= 100000000) return `${Math.round(cents / 1000000)}万`;
   if (abs >= 1000000) return `${(cents / 1000000).toFixed(1)}万`;
   return String(Math.round(cents / 100));
 }
